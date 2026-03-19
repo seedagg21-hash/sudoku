@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudoku</title>
+  <meta name="description" content="Profesyonel Sudoku oyunu. Her satır, sütun ve 3×3 kutuyu 1–9 rakamlarıyla doldurun." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- başlangıç modalı -->
+  <div id="startModal" class="modal-overlay active">
+    <div class="modal-card">
+      <div class="modal-logo">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="12" fill="url(#logoGrad)"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#333333"/>
+              <stop offset="1" stop-color="#000000"/>
+            </linearGradient>
+          </defs>
+          <text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-family="Inter" font-weight="800" font-size="22" fill="white">S</text>
+        </svg>
+        <span class="modal-title">Sudoku</span>
+      </div>
+      <p class="modal-subtitle">Klasik bir sayı bulmacası. Her satır, sütun ve 3×3 kutuyu 1–9 rakamlarıyla doldurun.</p>
+
+      <div class="difficulty-grid">
+        <button class="diff-btn" data-erase="20" data-label="Kolay">Kolay</button>
+        <button class="diff-btn selected" data-erase="40" data-label="Normal">Normal</button>
+        <button class="diff-btn" data-erase="55" data-label="Zor">Zor</button>
+      </div>
+
+      <button id="startBtn" class="btn-primary">Oyuna Başla</button>
+    </div>
+  </div>
+
+  <!-- kazanma modalı -->
+  <div id="winModal" class="modal-overlay">
+    <div class="modal-card win-card">
+      <div class="win-emoji">🎉</div>
+      <h2 class="win-title">Tebrikler!</h2>
+      <p class="win-subtitle">Bulmacayı başarıyla çözdünüz.</p>
+      <div class="win-stats">
+        <div class="win-stat">
+          <span class="win-stat-value" id="winTime">—</span>
+          <span class="win-stat-label">Süre</span>
+        </div>
+        <div class="win-stat-divider"></div>
+        <div class="win-stat">
+          <span class="win-stat-value" id="winDiff">—</span>
+          <span class="win-stat-label">Zorluk</span>
+        </div>
+        <div class="win-stat-divider"></div>
+        <div class="win-stat">
+          <span class="win-stat-value" id="winMoves">—</span>
+          <span class="win-stat-label">Hamle</span>
+        </div>
+      </div>
+      <button id="playAgainBtn" class="btn-primary">Yeni Bulmaca</button>
+    </div>
+  </div>
+
+  <!-- uygulama gövdesi -->
+  <div class="app" id="app">
+
+    <!-- başlık -->
+    <header class="header">
+      <div class="header-left">
+        <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="10" fill="url(#headerGrad)"/>
+          <defs>
+            <linearGradient id="headerGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#333333"/><stop offset="1" stop-color="#000000"/>
+            </linearGradient>
+          </defs>
+          <text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-family="Inter" font-weight="800" font-size="22" fill="white">S</text>
+        </svg>
+        <span class="header-title">Sudoku</span>
+        <span class="diff-badge" id="diffBadge">Normal</span>
+      </div>
+      <div class="header-center">
+        <div class="timer-display" id="timerDisplay">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="timerText">00:00</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="header-btn" id="undoBtn" title="Geri Al (U)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          Geri Al
+        </button>
+        <button class="header-btn" id="pauseBtn" title="Duraklat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="pauseIcon"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          <span id="pauseLabel">Duraklat</span>
+        </button>
+        <button class="header-btn" id="newGameBtn" title="Yeni Oyun">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+          Yeni
+        </button>
+      </div>
+    </header>
+
+    <!-- ana içerik -->
+    <main class="main">
+
+      <!-- sol panel -->
+      <aside class="panel panel-left">
+        <div class="panel-section">
+          <h3 class="panel-heading">İlerleme</h3>
+          <div class="progress-ring-wrap">
+            <svg class="progress-ring" width="80" height="80" viewBox="0 0 80 80">
+              <circle class="ring-bg" cx="40" cy="40" r="32" stroke-width="6"/>
+              <circle class="ring-fill" id="progressRing" cx="40" cy="40" r="32" stroke-width="6"
+                stroke-dasharray="201.06" stroke-dashoffset="201.06"/>
+            </svg>
+            <div class="ring-label">
+              <span id="progressPct">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="panel-heading">Mod</h3>
+          <div class="toggle-row">
+            <span class="toggle-label">Not Modu</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="notesToggle" />
+              <span class="toggle-thumb"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="panel-heading">Kısayollar</h3>
+          <div class="key-hints">
+            <div class="key-row"><kbd>↑↓←→</kbd><span>Hareket</span></div>
+            <div class="key-row"><kbd>1–9</kbd><span>Rakam gir</span></div>
+            <div class="key-row"><kbd>0 / Sil</kbd><span>Sil</span></div>
+            <div class="key-row"><kbd>U</kbd><span>Geri al</span></div>
+            <div class="key-row"><kbd>N</kbd><span>Not modu</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- oyun tahtası -->
+      <section class="grid-wrap">
+        <div class="sudoku-grid" id="sudokuGrid"></div>
+      </section>
+
+      <!-- sağ panel -->
+      <aside class="panel panel-right">
+        <div class="panel-section">
+          <h3 class="panel-heading">Rakam Gir</h3>
+          <div class="numpad" id="numpad">
+            <button class="num-btn" data-num="1">1</button>
+            <button class="num-btn" data-num="2">2</button>
+            <button class="num-btn" data-num="3">3</button>
+            <button class="num-btn" data-num="4">4</button>
+            <button class="num-btn" data-num="5">5</button>
+            <button class="num-btn" data-num="6">6</button>
+            <button class="num-btn" data-num="7">7</button>
+            <button class="num-btn" data-num="8">8</button>
+            <button class="num-btn" data-num="9">9</button>
+            <button class="num-btn erase-btn" data-num="0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="panel-heading">Kalan Rakamlar</h3>
+          <div class="num-counts" id="numCounts"></div>
+        </div>
+
+        <div class="panel-section">
+          <button class="btn-secondary full-width" id="saveBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Oyunu Kaydet
+          </button>
+          <button class="btn-secondary full-width" id="loadBtn" style="margin-top:8px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Oyunu Yükle
+          </button>
+        </div>
+      </aside>
+
+    </main>
+
+    <!-- duaklama ekranı -->
+    <div id="pauseOverlay" class="pause-overlay hidden">
+      <div class="pause-content">
+        <div class="pause-icon">⏸</div>
+        <p>Oyun Duraklatıldı</p>
+        <button class="btn-primary" id="resumeBtn">Devam Et</button>
+      </div>
+    </div>
+
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+  <script src="sudoku.js"></script>
+</body>
+</html>
